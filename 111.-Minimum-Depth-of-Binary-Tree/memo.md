@@ -1,5 +1,11 @@
 # step1
 104とほぼ同じ。最初一列に続くやつを見落としていた.
+n: ノード数、h: 木の高さ
+
+- 時間計算量: O(n)
+  - 最悪の場合すべてのノードを一回ずつ訪問する
+- 空間計算量: O(h)
+  - 再帰呼び出しのコールスタックの深さは木の高さまで
 ```cpp
 class Solution {
 public:
@@ -36,7 +42,8 @@ public:
 上から数字を配るか、下から上げていくか、それぞれ再帰で書くかスタックとループで書くかの選択肢がある。
 
 ## step2-1
-BFS
+キューを使い幅優先探索した。
+
 ```cpp
 class Solution {
 public:
@@ -45,7 +52,7 @@ public:
             return 0;
         }
 
-        std::queue<std::pair<TreeNode*, int>> node_and_depth;
+        std::queue<std::pair<TreeNode*, int>> node_depth_pairs;
 
         node_and_depth.emplace(root, 1);
 
@@ -71,7 +78,12 @@ public:
 ```
 
 ## step2-2
-BFSでレベルごとにまとめる
+BFSでレベルごとにまとめる方法
+https://github.com/fhiyo/leetcode/pull/24/changes
+
+時間計算量： O(n)
+空間計算量： O()
+
 ```cpp
 
 class Solution {
@@ -80,6 +92,7 @@ public:
         if (!root) {
             return 0;
         }
+
         TreeNode* node = root;
         int depth = 1;
         std::vector<TreeNode*> nodes_in_depth{node};
@@ -102,7 +115,7 @@ public:
             nodes_in_depth = nodes_in_next_depth;
             ++depth;
         }
-        // unreachable
+        // unreachable()
         return 0;
     }
 };
@@ -110,3 +123,31 @@ public:
 
 ## step2-3
 スタックで下から数字を上げる
+
+
+## step2-4
+スタックで上から下に伝える
+```python
+class Solution:
+    def minDepth(self, root: TreeNode | None) -> int:
+        if root is None:
+            return 0
+
+        min_depth = float("inf")
+
+        nodes_and_depths = []
+        nodes_and_depths.append((root, 1))
+        while nodes_and_depths:
+            node, depth = nodes_and_depths.pop()
+
+            # node is leaf
+            if node.left is None and node.right is None:
+                min_depth = min(min_depth, depth)
+            
+            if node.left is not None:
+                nodes_and_depths.append((node.left, depth + 1))
+            if node.right is not None:
+                nodes_and_depths.append((node.right, depth + 1))
+        
+        return min_depth
+```

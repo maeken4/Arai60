@@ -77,12 +77,19 @@ public:
 };
 ```
 
+キューに入れる部分を左右まとめても書ける。
+https://github.com/Yoshiki-Iwasa/Arai60/pull/25/changes/BASE..0816b5d2268b91c7bcb24881a301f829ae148ba2#r1665958206
+```
+for (const auto child : {node->left, node->right}) {
+    if (child) {
+        node_depth_pairs.emplace(child, depth + 1);
+    }
+}
+```
+
 ## step2-2
 BFSでレベルごとにまとめる方法
 https://github.com/fhiyo/leetcode/pull/24/changes
-
-時間計算量： O(n)
-空間計算量： O()
 
 ```cpp
 
@@ -122,10 +129,6 @@ public:
 ```
 
 ## step2-3
-スタックで下から数字を上げる
-
-
-## step2-4
 スタックで上から下に伝える
 ```python
 class Solution:
@@ -150,4 +153,81 @@ class Solution:
                 nodes_and_depths.append((node.right, depth + 1))
         
         return min_depth
+```
+
+## step2-4
+step2-2の書き方で、queueを書き換えなかった場合
+https://github.com/naoto-iwase/leetcode/pull/21/changes#r2429400655
+https://github.com/haniwachann/leetcode/pull/4#discussion_r1845293954
+
+に好まれないとあったので書いてみた。確かに異なるレベルが入るのは間違えそうで怖い。
+しかもPythonとC++ではfor文での評価のタイミングが違うことからそのまま移植したら間違えた！もし `for (int i = 0; i < frontiers.size(); ++i) `としてしまうと、ループ中に毎回評価されてしまう。
+
+
+```cpp
+class Solution {
+public:
+    int minDepth(TreeNode* root) {
+        if (!root) {
+            return 0;
+        }
+
+        std::queue<TreeNode*> candidates;
+        candidates.push(root);
+        int depth = 1;
+
+        while (!candidates.empty()) {
+            int num_nodes_in_depth = candidates.size();
+            for (int i = 0; i < num_nodes_in_depth; ++i) {
+                const auto node = candidates.front();
+                candidates.pop();
+
+                if (!node->left && !node->right) {
+                    return depth;
+                }
+                if (node->left) {
+                    candidates.push(node->left);
+                }
+                if (node->right) {
+                    candidates.push(node->right);
+                }
+            }
+            
+            ++depth;
+        }
+
+        std::unreachable();
+    }
+};
+```
+
+# step3
+
+```cpp
+class Solution {
+public:
+    int minDepth(TreeNode* root) {
+        if (!root) {
+            return 0;
+        }
+
+        std::queue<std::pair<TreeNode*, int>> node_depth_pairs;
+        node_depth_pairs.emplace(root, 1);
+        while (!node_depth_pairs.empty()) {
+            const auto [node, depth] = node_depth_pairs.front();
+            node_depth_pairs.pop();
+
+            if (!node->left && !node->right) {
+                return depth;
+            }
+            for (const auto& child : {node->left, node->right}) {
+                if (child) {
+                    node_depth_pairs.emplace(child, depth + 1);
+                }
+            }
+        }
+
+        std::unreachable();
+    }
+};
 ```
